@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Real-Time Pub/Sub Cluster Simulation</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen py-10 flex flex-col items-center justify-center font-sans antialiased selection:bg-indigo-500/30">
+
+  <!-- Fundo decorativo (Liquid Glass Glow) -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 -left-40 w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-[140px]"></div>
+    <div class="absolute top-1/2 -right-40 w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[140px]"></div>
+    <div class="absolute -bottom-40 left-1/3 w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[140px]"></div>
+  </div>
+
+  <!-- Cabeçalho Explicativo -->
+  <header class="text-center mb-8 px-4">
+    <h1 class="text-2xl md:text-3xl font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+      Simulação de Arquitetura Distribuída
+    </h1>
+    <p class="text-xs md:text-sm text-slate-400 mt-2 max-w-xl mx-auto">
+      Dois dispositivos conectados a servidores independentes comunicando-se instantaneamente via <span class="text-indigo-400 font-medium">Redis Pub/Sub</span>.
+    </p>
+  </header>
+
+  <!-- Container dos dois Celulares -->
+  <div class="flex flex-wrap items-center justify-center gap-8 md:gap-12 max-w-6xl w-full px-4">
+
+    <!-- ==================== CELULAR A (Servidor 3000) ==================== -->
+    <div class="w-[340px] h-[680px] relative flex flex-col overflow-hidden
+                bg-black/80 backdrop-blur-2xl backdrop-saturate-150
+                border-4 border-slate-700/50 dark:border-slate-800
+                shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)]
+                rounded-[48px] p-3 transition-all duration-300 hover:border-indigo-500/30">
+      
+      <!-- Dynamic Island / Notch -->
+      <div class="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-50 flex items-center justify-end px-2">
+        <div class="w-2.5 h-2.5 rounded-full bg-slate-900 border border-slate-800"></div>
+      </div>
+
+      <!-- Tela do Celular -->
+      <div class="w-full h-full bg-slate-900/90 rounded-[38px] flex flex-col overflow-hidden pt-8 border border-white/5">
+        
+        <!-- Header do App -->
+        <div class="px-5 py-3 bg-white/5 border-b border-white/10 flex justify-between items-center">
+          <div>
+            <h3 class="text-xs font-semibold text-white">Usuário A (Alice)</h3>
+            <span class="text-[10px] text-indigo-400 font-mono">Node.js: Porta 3000</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <span id="dotA" class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="textA" class="text-slate-400">Offline</span>
+          </div>
+        </div>
+
+        <!-- Feed de Mensagens -->
+        <div id="messagesA" class="flex-1 p-4 overflow-y-auto flex flex-col gap-2.5 text-xs"></div>
+
+        <!-- Input -->
+        <div class="p-3 bg-white/5 border-t border-white/10 flex gap-2">
+          <input type="text" id="inputA" placeholder="Mensagem do Celular A..." onkeydown="if(event.key==='Enter') sendA()"
+                 class="flex-1 bg-white/10 border border-white/10 text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 outline-none focus:border-indigo-500" />
+          <button onclick="sendA()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-2 rounded-xl transition-all">
+            Enviar
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Indicador de Pub/Sub no Meio (Visível em telas maiores) -->
+    <div class="hidden lg:flex flex-col items-center justify-center gap-2 text-slate-500">
+      <div class="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl text-center">
+        <div class="text-xs font-semibold text-indigo-400">REDIS</div>
+        <div class="text-[10px] text-slate-400">Pub/Sub Engine</div>
+      </div>
+      <div class="w-px h-12 bg-gradient-to-b from-indigo-500/50 to-purple-500/50"></div>
+    </div>
+
+    <!-- ==================== CELULAR B (Servidor 3001) ==================== -->
+    <div class="w-[340px] h-[680px] relative flex flex-col overflow-hidden
+                bg-black/80 backdrop-blur-2xl backdrop-saturate-150
+                border-4 border-slate-700/50 dark:border-slate-800
+                shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)]
+                rounded-[48px] p-3 transition-all duration-300 hover:border-purple-500/30">
+      
+      <!-- Dynamic Island / Notch -->
+      <div class="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-50 flex items-center justify-end px-2">
+        <div class="w-2.5 h-2.5 rounded-full bg-slate-900 border border-slate-800"></div>
+      </div>
+
+      <!-- Tela do Celular -->
+      <div class="w-full h-full bg-slate-900/90 rounded-[38px] flex flex-col overflow-hidden pt-8 border border-white/5">
+        
+        <!-- Header do App -->
+        <div class="px-5 py-3 bg-white/5 border-b border-white/10 flex justify-between items-center">
+          <div>
+            <h3 class="text-xs font-semibold text-white">Usuário B (Bob)</h3>
+            <span class="text-[10px] text-purple-400 font-mono">Node.js: Porta 3001</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <span id="dotB" class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="textB" class="text-slate-400">Offline</span>
+          </div>
+        </div>
+
+        <!-- Feed de Mensagens -->
+        <div id="messagesB" class="flex-1 p-4 overflow-y-auto flex flex-col gap-2.5 text-xs"></div>
+
+        <!-- Input -->
+        <div class="p-3 bg-white/5 border-t border-white/10 flex gap-2">
+          <input type="text" id="inputB" placeholder="Mensagem do Celular B..." onkeydown="if(event.key==='Enter') sendB()"
+                 class="flex-1 bg-white/10 border border-white/10 text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 outline-none focus:border-purple-500" />
+          <button onclick="sendB()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium px-3 py-2 rounded-xl transition-all">
+            Enviar
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // IDs das sessões
+    const idA = 'user_alice';
+    const idB = 'user_bob';
+
+    // Conectar automáticamente os dois celulares a portas diferentes
+    const wsA = new WebSocket('ws://localhost:3000');
+    const wsB = new WebSocket('ws://localhost:3001');
+
+    // === LÓGICA DO CELULAR A (Porta 3000) ===
+    wsA.onopen = () => {
+      document.getElementById('dotA').className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]";
+      document.getElementById('textA').innerText = "Online";
+    };
+
+    wsA.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      renderMessage('messagesA', data, idA);
+    };
+
+    function sendA() {
+      const input = document.getElementById('inputA');
+      if (!input.value.trim()) return;
+      
+      const payload = JSON.stringify({
+        id: idA,
+        sender: 'Alice',
+        text: input.value.trim()
+      });
+
+      wsA.send(payload);
+      input.value = '';
+    }
+
+    // === LÓGICA DO CELULAR B (Porta 3001) ===
+    wsB.onopen = () => {
+      document.getElementById('dotB').className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]";
+      document.getElementById('textB').innerText = "Online";
+    };
+
+    wsB.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      renderMessage('messagesB', data, idB);
+    };
+
+    function sendB() {
+      const input = document.getElementById('inputB');
+      if (!input.value.trim()) return;
+
+      const payload = JSON.stringify({
+        id: idB,
+        sender: 'Bob',
+        text: input.value.trim()
+      });
+
+      wsB.send(payload);
+      input.value = '';
+    }
+
+    // === RENDERIZADOR DE MENSAGENS ===
+    function renderMessage(containerId, data, currentUserId) {
+      const container = document.getElementById(containerId);
+      const isMe = data.id === currentUserId;
+      
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `flex flex-col gap-0.5 max-w-[85%] ${isMe ? 'self-end items-end' : 'self-start items-start'}`;
+
+      msgDiv.innerHTML = `
+        <span class="text-[9px] text-slate-400 px-1">${isMe ? 'Você' : data.sender}</span>
+        <div class="px-3 py-2 rounded-2xl ${
+          isMe 
+            ? 'bg-indigo-600 text-white rounded-br-xs' 
+            : 'bg-white/10 text-white rounded-bl-xs border border-white/10'
+        }">
+          ${data.text}
+        </div>
+      `;
+
+      container.appendChild(msgDiv);
+      container.scrollTop = container.scrollHeight;
+    }
+  </script>
+</body>
+</html>
