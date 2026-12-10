@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const Redis = require('ioredis');
 
 // ============================================================================
-// CONFIGURAÇÃO (variáveis de ambiente)
+// CONFIGURATION (environment variables)
 // ============================================================================
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
@@ -20,11 +20,11 @@ const AUTH_TOKEN = process.env.AUTH_TOKEN || 'dev-token';
 const DIST_DIR = path.join(__dirname, 'dist');
 
 // ============================================================================
-// UTILITÁRIOS
+// UTILITIES
 // ============================================================================
 
 /**
- * Escapa HTML para prevenir XSS ao renderizar mensagens no frontend.
+ * Escape HTML to prevent XSS when rendering messages on the frontend.
  */
 function escapeHtml(text) {
   if (typeof text !== 'string') return String(text);
@@ -37,7 +37,7 @@ function escapeHtml(text) {
 }
 
 /**
- * Rate limiting simples por IP (memória em memória).
+ * Simple IP-based rate limiting (in-memory).
  */
 const rateLimitMap = new Map();
 function checkRateLimit(socket) {
@@ -55,7 +55,7 @@ function checkRateLimit(socket) {
 }
 
 // ============================================================================
-// REDIS (com retry automático)
+// REDIS (with automatic retry)
 // ============================================================================
 
 function createRedisClient() {
@@ -87,19 +87,19 @@ async function connectRedis() {
     }
   });
 
-  publisher.on('error', (err) => console.error('[Redis Publisher] erro:', err.message));
-  subscriber.on('error', (err) => console.error('[Redis Subscriber] erro:', err.message));
+  publisher.on('error', (err) => console.error('[Redis Publisher] error:', err.message));
+  subscriber.on('error', (err) => console.error('[Redis Subscriber] error:', err.message));
 
-  console.log('[Redis] Conectado com sucesso');
+  console.log('[Redis] Connected successfully');
 }
 
 connectRedis().catch((err) => {
-  console.error('[Redis] Falha ao conectar:', err.message);
+  console.error('[Redis] Connection failed:', err.message);
   process.exit(1);
 });
 
 // ============================================================================
-// SERVIDOR HTTP (health check + arquivos estáticos de produção)
+// HTTP SERVER (health check + static production files)
 // ============================================================================
 
 const server = http.createServer((req, res) => {
@@ -118,7 +118,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Servir frontend (produção em dist/ ou raiz do projeto)
+  // Serve frontend (production in dist/ or project root)
   if (url.pathname === '/' || url.pathname === '/index.html') {
     const indexPath = path.join(DIST_DIR, 'index.html');
     const rootIndex = path.join(__dirname, 'index.html');
@@ -130,12 +130,12 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(404);
     res.end(
-      'Frontend não encontrado. Coloque um index.html na raiz ou execute `npm run build`.'
+      'Frontend not found. Place an index.html in the root or run `npm run build`.'
     );
     return;
   }
 
-  // Arquivos estáticos (JS, CSS, imagens, etc.)
+  // Static files (JS, CSS, images, etc.)
   const filePath = path.join(DIST_DIR, url.pathname);
   try {
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
@@ -156,11 +156,11 @@ const server = http.createServer((req, res) => {
       return;
     }
   } catch (e) {
-    // ignorar e cair no 404
+    // ignore and fall through to 404
   }
 
   res.writeHead(404);
-  res.end('Não encontrado');
+  res.end('Not found');
 });
 
 // ============================================================================
@@ -192,7 +192,7 @@ server.on('upgrade', (req, socket, head) => {
     return;
   }
 
-  // Autenticação simples via query param ?token=xxx
+  // Simple authentication via query param ?token=xxx
   const token = url.searchParams.get('token');
   if (REQUIRE_AUTH && token !== AUTH_TOKEN) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
@@ -216,7 +216,7 @@ wss.on('connection', (ws, req) => {
   const clientId = Math.random().toString(36).substring(2, 10);
   const ip = req.socket.remoteAddress || 'unknown';
   clients.set(ws, { id: clientId, connectedAt: Date.now(), ip });
-  console.log(`[WS] Cliente conectado: ${clientId} (${ip})`);
+  console.log(`[WS] Client connected: ${clientId} (${ip})`);
 
   ws.on('message', (data) => {
     const raw = data.toString();
@@ -224,7 +224,7 @@ wss.on('connection', (ws, req) => {
     try {
       const parsed = JSON.parse(raw);
 
-      // Mensagem de "digitando" (não passa pelo Redis, é repassada direta)
+      // Typing message (does not go through Redis, forwarded directly)
       if (parsed.type === 'typing') {
         wss.clients.forEach((client) => {
           if (client.readyState === 1 && client !== ws) {
@@ -234,19 +234,19 @@ wss.on('connection', (ws, req) => {
         return;
       }
 
-      // Sanitizar campos de texto para prevenir XSS
+      // Sanitize text fields to prevent XSS
       if (parsed.text) parsed.text = escapeHtml(parsed.text);
       if (parsed.sender) parsed.sender = escapeHtml(parsed.sender);
 
-      // Metadados
+      // Metadata
       parsed.id = parsed.id || clientId;
       parsed.timestamp = parsed.timestamp || Date.now();
 
       publisher.publish(REDIS_CHANNEL, JSON.stringify(parsed));
     } catch (e) {
-      // Fallback: não é JSON válido, envia como mensagem simples sanitizada
+      // Fallback: not valid JSON, send as simple sanitized message
       const fallback = JSON.stringify({
-        sender: 'Anônimo',
+        sender: 'Anonymous',
         text: escapeHtml(raw),
         id: clientId,
         timestamp: Date.now(),
@@ -257,22 +257,22 @@ wss.on('connection', (ws, req) => {
 
   ws.on('close', () => {
     clients.delete(ws);
-    console.log(`[WS] Cliente desconectado: ${clientId}`);
+    console.log(`[WS] Client disconnected: ${clientId}`);
   });
 
   ws.on('error', (err) => {
-    console.error(`[WS] Erro cliente ${clientId}:`, err.message);
+    console.error(`[WS] Client error ${clientId}:`, err.message);
     clients.delete(ws);
   });
 });
 
 // ============================================================================
-// INICIALIZAÇÃO
+// STARTUP
 // ============================================================================
 
 server.listen(PORT, () => {
   console.log(`==========================================`);
-  console.log(`  Servidor de Chat rodando na porta ${PORT}`);
+  console.log(`  Chat Server running on port ${PORT}`);
   console.log(`  WebSocket: ws://localhost:${PORT}${WS_PATH}`);
   console.log(`  Health:    http://localhost:${PORT}/health`);
   console.log(`  Redis:     ${REDIS_URL}`);
@@ -280,12 +280,12 @@ server.listen(PORT, () => {
 });
 
 process.on('uncaughtException', (err) => {
-  console.error('[Erro não capturado]', err);
+  console.error('[Uncaught exception]', err);
   process.exit(1);
 });
 
 process.on('unhandledRejection', (err) => {
-  console.error('[Rejeição não tratada]', err);
+  console.error('[Unhandled rejection]', err);
   process.exit(1);
 });
 

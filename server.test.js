@@ -1,4 +1,4 @@
-// Testes unitários básicos para utilitários do servidor (não requerem servidor rodando)
+// Basic unit tests for server utilities (no server required)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -12,28 +12,28 @@ function escapeHtml(text) {
     .replace(/'/g, '&#039;');
 }
 
-test('sanitização: escapa tags HTML (previne XSS)', () => {
+test('sanitization: escape HTML tags (prevent XSS)', () => {
   const input = '<script>alert("xss")</script>';
   const expected = '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;';
   assert.strictEqual(escapeHtml(input), expected);
 });
 
-test('sanitização: escapa aspas simples e duplas', () => {
+test('sanitization: escape single and double quotes', () => {
   const input = `onerror="x" '`;
   const expected = 'onerror=&quot;x&quot; &#039;';
   assert.strictEqual(escapeHtml(input), expected);
 });
 
-test('sanitização: texto simples permanece inalterado', () => {
-  const input = 'Olá, mundo! 123';
+test('sanitization: plain text remains unchanged', () => {
+  const input = 'Hello, world! 123';
   assert.strictEqual(escapeHtml(input), input);
 });
 
-test('sanitização: string vazia retorna vazio', () => {
+test('sanitization: empty string returns empty', () => {
   assert.strictEqual(escapeHtml(''), '');
 });
 
-test('rate limiting: permite mensagens dentro do limite', () => {
+test('rate limiting: allows messages within the limit', () => {
   const windowMs = 10000;
   const max = 30;
   const map = new Map();
@@ -54,7 +54,7 @@ test('rate limiting: permite mensagens dentro do limite', () => {
   assert.strictEqual(allowed, max);
 });
 
-test('rate limiting: bloqueia após exceder o limite', () => {
+test('rate limiting: blocks after exceeding the limit', () => {
   const windowMs = 10000;
   const max = 5;
   const map = new Map();
@@ -75,4 +75,4 @@ test('rate limiting: bloqueia após exceder o limite', () => {
   assert.strictEqual(allowed, max);
 });
 
-console.log('Todos os testes unitários concluídos.');
+console.log('All unit tests completed.');

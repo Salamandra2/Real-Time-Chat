@@ -1,25 +1,25 @@
-# Chat em Tempo Real - Iniciando servicos
+# Real-Time Chat - Starting services
 Write-Host "============================================"
-Write-Host "  INICIANDO CHAT EM TEMPO REAL"
+Write-Host "  STARTING REAL-TIME CHAT"
 Write-Host "============================================"
 Write-Host ""
 
-# Verifica se node_modules existe
+# Check if node_modules exists
 if (-not (Test-Path "node_modules")) {
-    Write-Host "[0/7] Instalando dependencias..."
+    Write-Host "[0/7] Installing dependencies..."
     npm install
     Write-Host ""
 }
 
-# Verifica se existe .env, senao cria a partir do exemplo
+# Check if .env exists, otherwise create from example
 if (-not (Test-Path ".env")) {
-    Write-Host "[0.5/7] Criando arquivo .env a partir do exemplo..."
+    Write-Host "[0.5/7] Creating .env file from example..."
     Copy-Item ".env.example" ".env"
     Write-Host ""
 }
 
-# Verifica Redis
-Write-Host "[1/7] Verificando Redis..."
+# Check Redis
+Write-Host "[1/7] Checking Redis..."
 $redisFound = $false
 try {
     $result = & "C:\Program Files\Redis\redis-cli.exe" ping 2>$null
@@ -44,52 +44,52 @@ if (-not $redisFound) {
 }
 
 if (-not $redisFound) {
-    Write-Host "Redis nao encontrado. Iniciando redis-server..."
+    Write-Host "Redis not found. Starting redis-server..."
     Start-Process powershell -ArgumentList "-NoExit -Command `"`"redis-server`"`"" -WindowStyle Normal
     Start-Sleep -Seconds 4
-    Write-Host "Redis iniciado."
+    Write-Host "Redis started."
 } else {
-    Write-Host "Redis ja esta rodando."
+    Write-Host "Redis is already running."
 }
 
 Write-Host ""
-Write-Host "[2/7] Buildando frontend para producao..."
+Write-Host "[2/7] Building frontend for production..."
 npm run build
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERRO: Falha ao buildar o frontend."
-    Read-Host "Pressione Enter para sair"
+    Write-Host "ERROR: Failed to build frontend."
+    Read-Host "Press Enter to exit"
     exit 1
 }
 
 Write-Host ""
-Write-Host "[3/7] Iniciando WebSocket Server - Porta 3000..."
+Write-Host "[3/7] Starting WebSocket Server - Port 3000..."
 Start-Process powershell -ArgumentList "-NoExit -Command `"`"set PORT=3000; node server.js`"`"" -WindowStyle Normal
 
 Write-Host ""
-Write-Host "[4/7] Iniciando WebSocket Server - Porta 3001..."
+Write-Host "[4/7] Starting WebSocket Server - Port 3001..."
 Start-Process powershell -ArgumentList "-NoExit -Command `"`"set PORT=3001; node server.js`"`"" -WindowStyle Normal
 
 Write-Host ""
-Write-Host "[5/7] Aguardando servidores iniciarem..."
+Write-Host "[5/7] Waiting for servers to start..."
 Start-Sleep -Seconds 3
 
 Write-Host ""
-Write-Host "[6/7] Servidor HTTP principal iniciado."
+Write-Host "[6/7] Main HTTP server started."
 Write-Host ""
-Write-Host "[7/7] Concluído!"
+Write-Host "[7/7] Done!"
 
 Write-Host "============================================"
-Write-Host "  SERVIDORES RODANDO"
+Write-Host "  SERVERS RUNNING"
 Write-Host "============================================"
 Write-Host ""
-Write-Host "  Servidor HTTP/WS:   http://localhost:3000"
-Write-Host "  Servidor HTTP/WS:   http://localhost:3001"
+Write-Host "  HTTP/WS Server:   http://localhost:3000"
+Write-Host "  HTTP/WS Server:   http://localhost:3001"
 Write-Host "  Redis:              localhost:6379"
 Write-Host "  Health check:       http://localhost:3000/health"
 Write-Host ""
-Write-Host "  DICA: Abra http://localhost:3000 em DUAS abas do navegador"
-Write-Host "         para simular dois usuarios diferentes."
+Write-Host "  TIP: Open http://localhost:3000 in TWO browser tabs"
+Write-Host "         to simulate two different users."
 Write-Host ""
-Write-Host "  Desenvolvimento: npm run dev"
+Write-Host "  Development: npm run dev"
 Write-Host ""
-Read-Host "Pressione Enter para fechar"
+Read-Host "Press Enter to close"

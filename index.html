@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Chat em Tempo Real — Dois Usuários</title>
+  <title>Real-Time Chat — Two Users</title>
   <style>
     :root {
       --primary: #6366f1;
@@ -29,7 +29,7 @@
       overflow-x: hidden;
     }
 
-    /* Fundo decorativo */
+    /* Decorative background */
     .glow {
       position: fixed;
       top: 0; left: 0; width: 100%; height: 100%;
@@ -85,7 +85,7 @@
       font-size: 0.9rem;
     }
 
-    /* Dois telefones */
+    /* Two phones */
     .phones {
       display: flex;
       gap: 20px;
@@ -94,7 +94,7 @@
       flex-wrap: wrap;
     }
 
-    /* Card estilo iPhone */
+    /* iPhone-style card */
     .phone-card {
       background: var(--card-bg);
       backdrop-filter: blur(24px);
@@ -144,7 +144,7 @@
       border-radius: 50%;
     }
 
-    /* Header do app dentro do celular */
+    /* App header inside the phone */
     .phone-header {
       position: relative;
       z-index: 11;
@@ -188,7 +188,7 @@
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
-    /* Área de mensagens */
+    /* Messages area */
     .messages {
       flex: 1;
       overflow-y: auto;
@@ -272,7 +272,7 @@
     }
     .msg.me .msg-time { margin-left: 0; margin-right: 6px; text-align: right; }
 
-    /* Digitação */
+    /* Typing */
     .typing {
       padding: 0 16px;
       font-size: 0.7rem;
@@ -358,7 +358,7 @@
     button.send:active:not(:disabled) { transform: translateY(0); }
     button.send:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Erro / reconectando */
+    /* Error / reconnecting */
     .error-banner {
       padding: 8px 12px;
       background: rgba(239, 68, 68, 0.1);
@@ -425,7 +425,7 @@
     }
     .emoji-item:hover { background: rgba(99, 102, 241, 0.2); }
 
-    /* Aviso Redis no centro */
+    /* Redis hint in the center */
     .redis-hint {
       margin-top: 20px;
       text-align: center;
@@ -454,22 +454,22 @@
 
   <div class="container">
     <header>
-      <h1>Simulação Distribuída</h1>
-      <p>Dois usuários conectados a servidores independentes via Redis Pub/Sub</p>
+      <h1>Distributed Simulation</h1>
+      <p>Two users connected to independent servers via Redis Pub/Sub</p>
     </header>
 
     <div class="phones">
-      <!-- CELULAR A - Porta 3000 -->
+      <!-- PHONE A - Port 3000 -->
       <div class="phone-card" id="phoneA">
         <div class="notch"></div>
         <div class="phone-header">
           <div>
-            <div class="phone-title">Usuário A</div>
+            <div class="phone-title">User A</div>
             <div class="phone-sub">ws://localhost:3000</div>
           </div>
           <div class="status-indicator">
             <div class="status-dot" id="dotA"></div>
-            <span id="textA" style="font-size:0.7rem;color:var(--text-muted)">Desconectado</span>
+            <span id="textA" style="font-size:0.7rem;color:var(--text-muted)">Disconnected</span>
           </div>
         </div>
 
@@ -483,9 +483,9 @@
         <div class="input-area">
           <button type="button" class="emoji-btn" id="emojiBtnA" aria-label="Emoji">😊</button>
           <div class="input-wrapper">
-            <input type="text" id="inputA" placeholder="Mensagem A..." disabled />
+            <input type="text" id="inputA" placeholder="Message A..." disabled />
           </div>
-          <button type="button" class="send" id="sendA" disabled>Enviar</button>
+          <button type="button" class="send" id="sendA" disabled>Send</button>
         </div>
 
         <div class="emoji-picker" id="emojiPickerA">
@@ -494,17 +494,17 @@
         </div>
       </div>
 
-      <!-- CELULAR B - Porta 3001 -->
+      <!-- PHONE B - Port 3001 -->
       <div class="phone-card" id="phoneB">
         <div class="notch"></div>
         <div class="phone-header">
           <div>
-            <div class="phone-title">Usuário B</div>
+            <div class="phone-title">User B</div>
             <div class="phone-sub">ws://localhost:3001</div>
           </div>
           <div class="status-indicator">
             <div class="status-dot" id="dotB"></div>
-            <span id="textB" style="font-size:0.7rem;color:var(--text-muted)">Desconectado</span>
+            <span id="textB" style="font-size:0.7rem;color:var(--text-muted)">Disconnected</span>
           </div>
         </div>
 
@@ -518,9 +518,9 @@
         <div class="input-area">
           <button type="button" class="emoji-btn" id="emojiBtnB" aria-label="Emoji">😊</button>
           <div class="input-wrapper">
-            <input type="text" id="inputB" placeholder="Mensagem B..." disabled />
+            <input type="text" id="inputB" placeholder="Message B..." disabled />
           </div>
-          <button type="button" class="send" id="sendB" disabled>Enviar</button>
+          <button type="button" class="send" id="sendB" disabled>Send</button>
         </div>
 
         <div class="emoji-picker" id="emojiPickerB">
@@ -532,7 +532,7 @@
 
     <div class="redis-hint">
       <span class="dot"></span>
-      Redis Pub/Sub ativo — mensagens são sincronizadas entre as portas 3000 e 3001
+      Redis Pub/Sub active — messages are synchronized between ports 3000 and 3001
     </div>
   </div>
 
@@ -541,17 +541,17 @@
     const USER_A = { port: 3000, name: 'Alice', color: '#6366f1' };
     const USER_B = { port: 3001, name: 'Breneslavio', color: '#a78bfa' };
 
-    // ==================== ESTADO ====================
+    // ==================== STATE ====================
     const state = {
       A: { socket: null, userId: 'user_' + Math.random().toString(36).slice(2,9), connected: false, reconnectAttempts: 0, typingTimeout: null, emojiOpen: false, sentIds: new Set() },
       B: { socket: null, userId: 'user_' + Math.random().toString(36).slice(2,9), connected: false, reconnectAttempts: 0, typingTimeout: null, emojiOpen: false, sentIds: new Set() },
     };
     const MAX_RECONNECT = 5;
 
-    // ==================== ELEMENTOS ====================
+    // ==================== ELEMENTS ====================
     function el(id) { return document.getElementById(id); }
 
-    // ==================== UTILITÁRIOS ====================
+    // ==================== UTILITIES ====================
     function escapeHtml(text) {
       const d = document.createElement('div');
       d.textContent = text;
@@ -559,7 +559,7 @@
     }
 
     function formatTime(ts) {
-      return new Date(ts || Date.now()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      return new Date(ts || Date.now()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     }
 
     function scrollBottom(id) {
@@ -587,7 +587,7 @@
       const btn = el('send' + user);
 
       dot.className = 'status-dot' + (connected ? ' online' : '');
-      text.textContent = connected ? 'Online' : 'Desconectado';
+      text.textContent = connected ? 'Online' : 'Disconnected';
       text.style.color = connected ? 'var(--success)' : 'var(--text-muted)';
       input.disabled = !connected;
       btn.disabled = !connected;
@@ -599,12 +599,12 @@
       }
     }
 
-    // ==================== MENSAGENS ====================
+    // ==================== MESSAGES ====================
     function addMessage(user, data, isMe) {
       const s = state[user];
       const msgId = data.msgId || data.id + '-' + data.timestamp;
 
-      // Evita duplicação: se já exibimos essa mensagem (envio local + broadcast do servidor), ignora
+      // Prevent duplication: if we already displayed this message (local send + server broadcast), skip it
       if (s.sentIds.has(msgId)) return;
       s.sentIds.add(msgId);
 
@@ -615,12 +615,12 @@
       const div = document.createElement('div');
       div.className = 'msg ' + (isMe ? 'me' : 'other');
 
-      const sender = escapeHtml(data.sender || 'Anônimo');
+      const sender = escapeHtml(data.sender || 'Anonymous');
       const text = escapeHtml(data.text || '');
       const time = formatTime(data.timestamp);
 
       div.innerHTML = `
-        <div class="msg-sender">${isMe ? 'Você' : sender}</div>
+        <div class="msg-sender">${isMe ? 'You' : sender}</div>
         <div class="bubble">${text}</div>
         <div class="msg-time">${time}</div>
       `;
@@ -638,8 +638,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
-        <h3>Sem mensagens</h3>
-        <p>Conecte e envie a primeira mensagem.</p>
+        <h3>No messages</h3>
+        <p>Connect and send the first message.</p>
       `;
       msgsEl.appendChild(div);
     }
@@ -649,7 +649,7 @@
       const s = state[user];
       const url = 'ws://localhost:' + port + '/ws';
 
-      showReconnect('recon' + user, 'Conectando...');
+      showReconnect('recon' + user, 'Connecting...');
       s.socket = new WebSocket(url);
 
       s.socket.onopen = () => {
@@ -669,7 +669,7 @@
 
           addMessage(user, data, data.id === s.userId);
         } catch (e) {
-          addMessage(user, { sender: 'Sistema', text: event.data, timestamp: Date.now() }, false);
+          addMessage(user, { sender: 'System', text: event.data, timestamp: Date.now() }, false);
         }
       };
 
@@ -677,15 +677,15 @@
         setConnected(user, false);
         if (s.reconnectAttempts < MAX_RECONNECT) {
           s.reconnectAttempts++;
-          showReconnect('recon' + user, 'Reconectando... (' + s.reconnectAttempts + '/' + MAX_RECONNECT + ')');
+          showReconnect('recon' + user, 'Reconnecting... (' + s.reconnectAttempts + '/' + MAX_RECONNECT + ')');
           setTimeout(() => connect(user, port), 3000);
         } else {
-          showReconnect('recon' + user, 'Falha ao reconectar.');
+          showReconnect('recon' + user, 'Failed to reconnect.');
         }
       };
 
       s.socket.onerror = () => {
-        showError('err' + user, 'Erro de conexão. Verifique se o servidor na porta ' + port + ' está rodando.');
+        showError('err' + user, 'Connection error. Check if the server on port ' + port + ' is running.');
       };
     }
 
@@ -711,7 +711,7 @@
       stopTyping(user);
     }
 
-    // ==================== DIGITAÇÃO ====================
+    // ==================== TYPING ====================
     function startTyping(user) {
       const s = state[user];
       if (!s.connected || !s.socket) return;
@@ -727,10 +727,10 @@
     function handleTyping(user, data) {
       const typingEl = el('typing' + user);
       if (data.id === state[user].userId) return;
-      typingEl.textContent = data.isTyping ? (data.sender + ' está digitando...') : '';
+      typingEl.textContent = data.isTyping ? (data.sender + ' is typing...') : '';
     }
 
-    // ==================== EVENTOS ====================
+    // ==================== EVENTS ====================
     ['A', 'B'].forEach(user => {
       const input = el('input' + user);
       const btn = el('send' + user);
@@ -780,7 +780,7 @@
       state.B.socket?.close();
     });
 
-    // ==================== INICIALIZA ====================
+    // ==================== INITIALIZE ====================
     showEmpty('A');
     showEmpty('B');
     connect('A', USER_A.port);

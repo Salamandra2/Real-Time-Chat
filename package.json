@@ -1,7 +1,7 @@
 {
   "name": "chat-em-tempo-real",
   "version": "1.0.0",
-  "description": "Chat em tempo real com WebSocket + Redis Pub/Sub",
+  "description": "Real-time chat with WebSocket + Redis Pub/Sub",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -1,80 +1,80 @@
 @echo off
-title Chat em Tempo Real - Iniciando servicos
+title Real-Time Chat - Starting services
 setlocal EnableDelayedExpansion
 
 echo ============================================
-echo  INICIANDO CHAT EM TEMPO REAL
+echo  STARTING REAL-TIME CHAT
 echo ============================================
 echo.
 
-REM Verifica se node_modules existe
+REM Check if node_modules exists
 if not exist "node_modules" (
-    echo [0/7] Instalando dependencias...
+    echo [0/7] Installing dependencies...
     npm install
     echo.
 )
 
-REM Verifica se existe .env
+REM Check if .env exists, otherwise create from example
 if not exist ".env" (
-    echo [0.5/7] Criando arquivo .env a partir do exemplo...
+    echo [0.5/7] Creating .env file from example...
     copy ".env.example" ".env"
     echo.
 )
 
-REM Verifica Redis
-echo [1/7] Verificando Redis...
+REM Check Redis
+echo [1/7] Checking Redis...
 set REDIS_FOUND=0
 
 redis-cli ping
 if !errorlevel! equ 0 set REDIS_FOUND=1
 
 if !REDIS_FOUND! equ 0 (
-    echo Redis nao encontrado. Iniciando redis-server...
+    echo Redis not found. Starting redis-server...
     start "Redis Server" cmd /k "redis-server"
     timeout /t 4
-    echo Redis iniciado.
+    echo Redis started.
 ) else (
-    echo Redis ja esta rodando.
+    echo Redis is already running.
 )
 
 echo.
-echo [2/7] Buildando frontend para producao...
+echo [2/7] Building frontend for production...
 npm run build
 if !errorlevel! neq 0 (
-    echo ERRO: Falha ao buildar o frontend.
+    echo ERROR: Failed to build frontend.
     pause
     exit /b 1
 )
 
 echo.
-echo [3/7] Iniciando WebSocket Server - Porta 3000...
+echo [3/7] Starting WebSocket Server - Port 3000...
 start "WS Server 3000" cmd /k "set PORT=3000 && node server.js"
 
 echo.
-echo [4/7] Iniciando WebSocket Server - Porta 3001...
+echo [4/7] Starting WebSocket Server - Port 3001...
 start "WS Server 3001" cmd /k "set PORT=3001 && node server.js"
 
 echo.
-echo [5/7] Aguardando servidores iniciarem...
+echo [5/7] Waiting for servers to start...
 timeout /t 3
 
 echo.
-echo [6/7] Servidor HTTP principal iniciado.
+echo [6/7] Main HTTP server started.
 echo.
-echo [7/7] Concluído!
+echo [7/7] Done!
 
 echo ============================================
-echo  SERVIDORES RODANDO
+echo  SERVERS RUNNING
 echo ============================================
 echo.
-echo  Servidor HTTP/WS:   http://localhost:3000
-echo  Servidor HTTP/WS:   http://localhost:3001
+echo  HTTP/WS Server:   http://localhost:3000
+echo  HTTP/WS Server:   http://localhost:3001
 echo  Redis:              localhost:6379
 echo  Health check:       http://localhost:3000/health
 echo.
-echo  DICA: Abra http://localhost:3000 em DUAS abas do navegador
-echo         para simular dois usuarios diferentes.
+echo  TIP: Open http://localhost:3000 in TWO browser tabs
+echo        to simulate two different users.
 echo.
-echo  Desenvolvimento: npm run dev
+echo  Development: npm run dev
 echo.
 pause
