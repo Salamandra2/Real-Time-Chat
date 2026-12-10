@@ -1,81 +1,80 @@
 @echo off
-chcp 65001 >nul
-title Chat em Tempo Real - Iniciando todos os servicos
+title Chat em Tempo Real - Iniciando servicos
 setlocal EnableDelayedExpansion
 
 echo ============================================
-echo  INICIANDO CHAT EM TEMPO REAL - TODAS PORTAS
+echo  INICIANDO CHAT EM TEMPO REAL
 echo ============================================
 echo.
 
-REM Verifica se node_modules existe, se nao instala dependencias
+REM Verifica se node_modules existe
 if not exist "node_modules" (
-    echo [0/5] Instalando dependencias...
+    echo [0/7] Instalando dependencias...
     npm install
     echo.
 )
 
-REM Verifica Redis - tenta multiplos caminhos comuns no Windows
-echo [1/5] Verificando Redis...
-set REDIS_FOUND=0
-
-REM Tenta redis-cli no PATH
-redis-cli ping >nul 2>&1
-if !errorlevel! equ 0 set REDIS_FOUND=1
-
-REM Tenta caminhos comuns de instalacao do Redis no Windows
-if !REDIS_FOUND! equ 0 (
-    for %%P in (
-        "C:\Program Files\Redis\redis-cli.exe"
-        "C:\Program Files (x86)\Redis\redis-cli.exe"
-        "C:\Redis\redis-cli.exe"
-        "%LOCALAPPDATA%\Redis\redis-cli.exe"
-        "%PROGRAMFILES%\Redis\redis-cli.exe"
-    ) do (
-        if exist "%%P" (
-            "%%P" ping >nul 2>&1
-            if !errorlevel! equ 0 set REDIS_FOUND=1
-        )
-    )
+REM Verifica se existe .env
+if not exist ".env" (
+    echo [0.5/7] Criando arquivo .env a partir do exemplo...
+    copy ".env.example" ".env"
+    echo.
 )
 
+REM Verifica Redis
+echo [1/7] Verificando Redis...
+set REDIS_FOUND=0
+
+redis-cli ping
+if !errorlevel! equ 0 set REDIS_FOUND=1
+
 if !REDIS_FOUND! equ 0 (
-    echo Redis nao encontrado. Tentando iniciar via 'redis-server'...
+    echo Redis nao encontrado. Iniciando redis-server...
     start "Redis Server" cmd /k "redis-server"
-    echo Aguardando Redis iniciar...
-    timeout /t 4 >nul
+    timeout /t 4
+    echo Redis iniciado.
 ) else (
     echo Redis ja esta rodando.
 )
 
 echo.
-echo [2/5] Iniciando WebSocket Server - Porta 3000...
+echo [2/7] Buildando frontend para producao...
+npm run build
+if !errorlevel! neq 0 (
+    echo ERRO: Falha ao buildar o frontend.
+    pause
+    exit /b 1
+)
+
+echo.
+echo [3/7] Iniciando WebSocket Server - Porta 3000...
 start "WS Server 3000" cmd /k "set PORT=3000 && node server.js"
 
 echo.
-echo [3/5] Iniciando WebSocket Server - Porta 3001...
+echo [4/7] Iniciando WebSocket Server - Porta 3001...
 start "WS Server 3001" cmd /k "set PORT=3001 && node server.js"
 
 echo.
-echo [4/5] Aguardando servidores WebSocket subirem...
-timeout /t 3 >nul
+echo [5/7] Aguardando servidores iniciarem...
+timeout /t 3
 
 echo.
-echo [5/5] Iniciando Vite Dev Server (Frontend)...
-start "Vite Frontend" cmd /k "npx vite"
+echo [6/7] Servidor HTTP principal iniciado.
+echo.
+echo [7/7] Concluído!
 
-echo.
 echo ============================================
-echo  TODOS OS SERVICOS INICIADOS!
+echo  SERVIDORES RODANDO
 echo ============================================
 echo.
-echo  WebSocket Server A: ws://localhost:3000
-echo  WebSocket Server B: ws://localhost:3001
-echo  Frontend (Vite):    http://localhost:5173
+echo  Servidor HTTP/WS:   http://localhost:3000
+echo  Servidor HTTP/WS:   http://localhost:3001
 echo  Redis:              localhost:6379
+echo  Health check:       http://localhost:3000/health
 echo.
-echo  DICA: Abra http://localhost:5173 em DUAS abas do navegador
-echo        para simular Alice (porta 3000) e Bob (porta 3001)
+echo  DICA: Abra http://localhost:3000 em DUAS abas do navegador
+echo         para simular dois usuarios diferentes.
 echo.
-echo  Pressione qualquer tecla para fechar esta janela...
-pause >nul
+echo  Desenvolvimento: npm run dev
+echo.
+pause

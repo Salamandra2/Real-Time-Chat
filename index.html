@@ -3,209 +3,788 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Real-Time Pub/Sub Cluster Simulation</title>
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Chat em Tempo Real — Dois Usuários</title>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --secondary: #a78bfa;
+      --bg: #0f172a;
+      --card-bg: rgba(30, 41, 59, 0.55);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --typing: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* Fundo decorativo */
+    .glow {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .glow::before, .glow::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      animation: pulse 10s infinite alternate;
+    }
+    .glow::before {
+      top: -10%; left: -10%; width: 600px; height: 600px;
+      background: var(--primary);
+    }
+    .glow::after {
+      bottom: -10%; right: -10%; width: 700px; height: 700px;
+      background: var(--secondary);
+      animation-delay: -5s;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.35; }
+      100% { transform: scale(1.1); opacity: 0.55; }
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 16px;
+      width: 100%;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      background: linear-gradient(to right, #fff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Dois telefones */
+    .phones {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    /* Card estilo iPhone */
+    .phone-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--card-border);
+      border-radius: 40px;
+      width: 320px;
+      height: 560px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phone-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      border-radius: 40px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: destination-out;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Notch / Dynamic Island */
+    .notch {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px; height: 26px;
+      background: #000;
+      border-radius: 13px;
+      z-index: 10;
+    }
+    .notch::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px; height: 12px;
+      background: #000;
+      border-radius: 50%;
+    }
+
+    /* Header do app dentro do celular */
+    .phone-header {
+      position: relative;
+      z-index: 11;
+      padding: 16px 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    .phone-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .phone-sub {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      animation: blink 1.5s infinite;
+    }
+    .status-dot.online { background: var(--success); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+
+    @keyframes blink {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Área de mensagens */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar { width: 5px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .empty-state svg { width: 48px; height: 48px; color: #334155; margin-bottom: 12px; opacity: 0.5; }
+    .empty-state h3 { font-size: 0.95rem; margin-bottom: 6px; color: var(--text); font-weight: 500; }
+    .empty-state p { font-size: 0.75rem; color: var(--text-muted); }
+
+    .msg {
+      max-width: 75%;
+      display: flex;
+      flex-direction: column;
+      animation: msgIn 0.3s ease-out;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.me { align-self: flex-end; align-items: flex-end; }
+    .msg.other { align-self: flex-start; align-items: flex-start; }
+
+    .msg-sender {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      margin-left: 6px;
+    }
+    .msg.me .msg-sender { margin-left: 0; margin-right: 6px; text-align: right; }
+
+    .bubble {
+      padding: 9px 14px;
+      border-radius: 16px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .msg.other .bubble {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.me .bubble {
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .msg-time {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      margin-left: 6px;
+    }
+    .msg.me .msg-time { margin-left: 0; margin-right: 6px; text-align: right; }
+
+    /* Digitação */
+    .typing {
+      padding: 0 16px;
+      font-size: 0.7rem;
+      color: var(--typing);
+      font-style: italic;
+      min-height: 16px;
+    }
+
+    .typing-dots span {
+      display: inline-block;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--typing);
+      margin: 0 1px;
+      animation: bounce 1.4s infinite both;
+    }
+    .typing-dots span:nth-child(1) { animation-delay: 0s; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+      40% { transform: scale(1.2); opacity: 1; }
+    }
+
+    /* Input */
+    .input-area {
+      padding: 14px 16px;
+      border-top: 1px solid var(--card-border);
+      background: rgba(0,0,0,0.2);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 44px 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.5);
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input[type="text"]:focus { border-color: var(--primary); }
+    input[type="text"]:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .emoji-btn {
+      position: absolute;
+      right: 8px; top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .emoji-btn:hover { color: var(--primary); }
+
+    button.send {
+      padding: 10px 16px;
+      border-radius: 11px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      min-width: 70px;
+    }
+    button.send:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+    button.send:active:not(:disabled) { transform: translateY(0); }
+    button.send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Erro / reconectando */
+    .error-banner {
+      padding: 8px 12px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      font-size: 0.7rem;
+      text-align: center;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: none;
+    }
+    .error-banner.visible { display: block; }
+
+    .reconnect-banner {
+      padding: 8px 12px;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      font-size: 0.7rem;
+      text-align: center;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: none;
+    }
+    .reconnect-banner.visible { display: block; }
+
+    /* Emoji picker */
+    .emoji-picker {
+      position: absolute;
+      bottom: 70px;
+      left: 16px;
+      width: 200px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      z-index: 50;
+      display: none;
+    }
+    .emoji-picker.visible { display: block; }
+    .emoji-picker h4 {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .emoji-item {
+      font-size: 1.2rem;
+      padding: 5px;
+      border-radius: 7px;
+      cursor: pointer;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .emoji-item:hover { background: rgba(99, 102, 241, 0.2); }
+
+    /* Aviso Redis no centro */
+    .redis-hint {
+      margin-top: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .redis-hint .dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: var(--success);
+      border-radius: 50%;
+      margin-right: 6px;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+    }
+
+    /* Mobile */
+    @media (max-width: 700px) {
+      .phones { flex-direction: column; align-items: center; }
+      .phone-card { width: 90vw; max-width: 340px; }
+      .container { margin: 16px auto; padding: 12px; }
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen py-10 flex flex-col items-center justify-center font-sans antialiased selection:bg-indigo-500/30">
+<body>
+  <div class="glow"></div>
 
-  <!-- Fundo decorativo (Liquid Glass Glow) -->
-  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-    <div class="absolute -top-40 -left-40 w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-[140px]"></div>
-    <div class="absolute top-1/2 -right-40 w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[140px]"></div>
-    <div class="absolute -bottom-40 left-1/3 w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[140px]"></div>
-  </div>
+  <div class="container">
+    <header>
+      <h1>Simulação Distribuída</h1>
+      <p>Dois usuários conectados a servidores independentes via Redis Pub/Sub</p>
+    </header>
 
-  <!-- Cabeçalho Explicativo -->
-  <header class="text-center mb-8 px-4">
-    <h1 class="text-2xl md:text-3xl font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-      Simulação de Arquitetura Distribuída
-    </h1>
-    <p class="text-xs md:text-sm text-slate-400 mt-2 max-w-xl mx-auto">
-      Dois dispositivos conectados a servidores independentes comunicando-se instantaneamente via <span class="text-indigo-400 font-medium">Redis Pub/Sub</span>.
-    </p>
-  </header>
-
-  <!-- Container dos dois Celulares -->
-  <div class="flex flex-wrap items-center justify-center gap-8 md:gap-12 max-w-6xl w-full px-4">
-
-    <!-- ==================== CELULAR A (Servidor 3000) ==================== -->
-    <div class="w-[340px] h-[680px] relative flex flex-col overflow-hidden
-                bg-black/80 backdrop-blur-2xl backdrop-saturate-150
-                border-4 border-slate-700/50 dark:border-slate-800
-                shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)]
-                rounded-[48px] p-3 transition-all duration-300 hover:border-indigo-500/30">
-      
-      <!-- Dynamic Island / Notch -->
-      <div class="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-50 flex items-center justify-end px-2">
-        <div class="w-2.5 h-2.5 rounded-full bg-slate-900 border border-slate-800"></div>
-      </div>
-
-      <!-- Tela do Celular -->
-      <div class="w-full h-full bg-slate-900/90 rounded-[38px] flex flex-col overflow-hidden pt-8 border border-white/5">
-        
-        <!-- Header do App -->
-        <div class="px-5 py-3 bg-white/5 border-b border-white/10 flex justify-between items-center">
+    <div class="phones">
+      <!-- CELULAR A - Porta 3000 -->
+      <div class="phone-card" id="phoneA">
+        <div class="notch"></div>
+        <div class="phone-header">
           <div>
-            <h3 class="text-xs font-semibold text-white">Usuário A (Alice)</h3>
-            <span class="text-[10px] text-indigo-400 font-mono">Node.js: Porta 3000</span>
+            <div class="phone-title">Usuário A</div>
+            <div class="phone-sub">ws://localhost:3000</div>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px]">
-            <span id="dotA" class="w-2 h-2 rounded-full bg-rose-500"></span>
-            <span id="textA" class="text-slate-400">Offline</span>
+          <div class="status-indicator">
+            <div class="status-dot" id="dotA"></div>
+            <span id="textA" style="font-size:0.7rem;color:var(--text-muted)">Desconectado</span>
           </div>
         </div>
 
-        <!-- Feed de Mensagens -->
-        <div id="messagesA" class="flex-1 p-4 overflow-y-auto flex flex-col gap-2.5 text-xs"></div>
+        <div class="error-banner" id="errA"></div>
+        <div class="reconnect-banner" id="reconA"></div>
 
-        <!-- Input -->
-        <div class="p-3 bg-white/5 border-t border-white/10 flex gap-2">
-          <input type="text" id="inputA" placeholder="Mensagem do Celular A..." onkeydown="if(event.key==='Enter') sendA()"
-                 class="flex-1 bg-white/10 border border-white/10 text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 outline-none focus:border-indigo-500" />
-          <button onclick="sendA()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-2 rounded-xl transition-all">
-            Enviar
-          </button>
+        <div class="messages" id="msgA"></div>
+
+        <div class="typing" id="typingA"></div>
+
+        <div class="input-area">
+          <button type="button" class="emoji-btn" id="emojiBtnA" aria-label="Emoji">😊</button>
+          <div class="input-wrapper">
+            <input type="text" id="inputA" placeholder="Mensagem A..." disabled />
+          </div>
+          <button type="button" class="send" id="sendA" disabled>Enviar</button>
         </div>
 
-      </div>
-    </div>
-
-    <!-- Indicador de Pub/Sub no Meio (Visível em telas maiores) -->
-    <div class="hidden lg:flex flex-col items-center justify-center gap-2 text-slate-500">
-      <div class="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl text-center">
-        <div class="text-xs font-semibold text-indigo-400">REDIS</div>
-        <div class="text-[10px] text-slate-400">Pub/Sub Engine</div>
-      </div>
-      <div class="w-px h-12 bg-gradient-to-b from-indigo-500/50 to-purple-500/50"></div>
-    </div>
-
-    <!-- ==================== CELULAR B (Servidor 3001) ==================== -->
-    <div class="w-[340px] h-[680px] relative flex flex-col overflow-hidden
-                bg-black/80 backdrop-blur-2xl backdrop-saturate-150
-                border-4 border-slate-700/50 dark:border-slate-800
-                shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)]
-                rounded-[48px] p-3 transition-all duration-300 hover:border-purple-500/30">
-      
-      <!-- Dynamic Island / Notch -->
-      <div class="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-50 flex items-center justify-end px-2">
-        <div class="w-2.5 h-2.5 rounded-full bg-slate-900 border border-slate-800"></div>
+        <div class="emoji-picker" id="emojiPickerA">
+          <h4>Emojis</h4>
+          <div class="emoji-grid" id="emojiGridA"></div>
+        </div>
       </div>
 
-      <!-- Tela do Celular -->
-      <div class="w-full h-full bg-slate-900/90 rounded-[38px] flex flex-col overflow-hidden pt-8 border border-white/5">
-        
-        <!-- Header do App -->
-        <div class="px-5 py-3 bg-white/5 border-b border-white/10 flex justify-between items-center">
+      <!-- CELULAR B - Porta 3001 -->
+      <div class="phone-card" id="phoneB">
+        <div class="notch"></div>
+        <div class="phone-header">
           <div>
-            <h3 class="text-xs font-semibold text-white">Usuário B (BRENESLAVIO)</h3>
-            <span class="text-[10px] text-purple-400 font-mono">Node.js: Porta 3001</span>
+            <div class="phone-title">Usuário B</div>
+            <div class="phone-sub">ws://localhost:3001</div>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px]">
-            <span id="dotB" class="w-2 h-2 rounded-full bg-rose-500"></span>
-            <span id="textB" class="text-slate-400">Offline</span>
+          <div class="status-indicator">
+            <div class="status-dot" id="dotB"></div>
+            <span id="textB" style="font-size:0.7rem;color:var(--text-muted)">Desconectado</span>
           </div>
         </div>
 
-        <!-- Feed de Mensagens -->
-        <div id="messagesB" class="flex-1 p-4 overflow-y-auto flex flex-col gap-2.5 text-xs"></div>
+        <div class="error-banner" id="errB"></div>
+        <div class="reconnect-banner" id="reconB"></div>
 
-        <!-- Input -->
-        <div class="p-3 bg-white/5 border-t border-white/10 flex gap-2">
-          <input type="text" id="inputB" placeholder="Mensagem do Celular B..." onkeydown="if(event.key==='Enter') sendB()"
-                 class="flex-1 bg-white/10 border border-white/10 text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 outline-none focus:border-purple-500" />
-          <button onclick="sendB()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium px-3 py-2 rounded-xl transition-all">
-            Enviar
-          </button>
+        <div class="messages" id="msgB"></div>
+
+        <div class="typing" id="typingB"></div>
+
+        <div class="input-area">
+          <button type="button" class="emoji-btn" id="emojiBtnB" aria-label="Emoji">😊</button>
+          <div class="input-wrapper">
+            <input type="text" id="inputB" placeholder="Mensagem B..." disabled />
+          </div>
+          <button type="button" class="send" id="sendB" disabled>Enviar</button>
         </div>
 
+        <div class="emoji-picker" id="emojiPickerB">
+          <h4>Emojis</h4>
+          <div class="emoji-grid" id="emojiGridB"></div>
+        </div>
       </div>
     </div>
 
+    <div class="redis-hint">
+      <span class="dot"></span>
+      Redis Pub/Sub ativo — mensagens são sincronizadas entre as portas 3000 e 3001
+    </div>
   </div>
 
   <script>
-    // IDs das sessões
-    const idA = 'user_alice';
-    const idB = 'user_breneslavio';
+    // ==================== CONFIG ====================
+    const USER_A = { port: 3000, name: 'Alice', color: '#6366f1' };
+    const USER_B = { port: 3001, name: 'Breneslavio', color: '#a78bfa' };
 
-    // Conectar automáticamente os dois celulares a portas diferentes
-    const wsA = new WebSocket('ws://localhost:3000');
-    const wsB = new WebSocket('ws://localhost:3001');
-
-    // === LÓGICA DO CELULAR A (Porta 3000) ===
-    wsA.onopen = () => {
-      document.getElementById('dotA').className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]";
-      document.getElementById('textA').innerText = "Online";
+    // ==================== ESTADO ====================
+    const state = {
+      A: { socket: null, userId: 'user_' + Math.random().toString(36).slice(2,9), connected: false, reconnectAttempts: 0, typingTimeout: null, emojiOpen: false, sentIds: new Set() },
+      B: { socket: null, userId: 'user_' + Math.random().toString(36).slice(2,9), connected: false, reconnectAttempts: 0, typingTimeout: null, emojiOpen: false, sentIds: new Set() },
     };
+    const MAX_RECONNECT = 5;
 
-    wsA.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      renderMessage('messagesA', data, idA);
-    };
+    // ==================== ELEMENTOS ====================
+    function el(id) { return document.getElementById(id); }
 
-    function sendA() {
-      const input = document.getElementById('inputA');
-      if (!input.value.trim()) return;
-      
-      const payload = JSON.stringify({
-        id: idA,
-        sender: 'Alice',
-        text: input.value.trim()
-      });
-
-      wsA.send(payload);
-      input.value = '';
+    // ==================== UTILITÁRIOS ====================
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
     }
 
-    // === LÓGICA DO CELULAR B (Porta 3001) ===
-    wsB.onopen = () => {
-      document.getElementById('dotB').className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]";
-      document.getElementById('textB').innerText = "Online";
-    };
-
-    wsB.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      renderMessage('messagesB', data, idB);
-    };
-
-    function sendB() {
-      const input = document.getElementById('inputB');
-      if (!input.value.trim()) return;
-
-      const payload = JSON.stringify({
-        id: idB,
-        sender: 'BRENESLAVIO',
-        text: input.value.trim()
-      });
-
-      wsB.send(payload);
-      input.value = '';
+    function formatTime(ts) {
+      return new Date(ts || Date.now()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
 
-    // === RENDERIZADOR DE MENSAGENS ===
-    function renderMessage(containerId, data, currentUserId) {
-      const container = document.getElementById(containerId);
-      const isMe = data.id === currentUserId;
-      
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `flex flex-col gap-0.5 max-w-[85%] ${isMe ? 'self-end items-end' : 'self-start items-start'}`;
+    function scrollBottom(id) {
+      el(id).scrollTop = el(id).scrollHeight;
+    }
 
-      msgDiv.innerHTML = `
-        <span class="text-[9px] text-slate-400 px-1">${isMe ? 'Você' : data.sender}</span>
-        <div class="px-3 py-2 rounded-2xl ${
-          isMe 
-            ? 'bg-indigo-600 text-white rounded-br-xs' 
-            : 'bg-white/10 text-white rounded-bl-xs border border-white/10'
-        }">
-          ${data.text}
-        </div>
+    function showError(id, msg) {
+      el(id).textContent = msg;
+      el(id).classList.add('visible');
+    }
+    function hideError(id) { el(id).classList.remove('visible'); }
+
+    function showReconnect(id, msg) {
+      el(id).textContent = msg;
+      el(id).classList.add('visible');
+    }
+    function hideReconnect(id) { el(id).classList.remove('visible'); }
+
+    function setConnected(user, connected) {
+      const s = state[user];
+      s.connected = connected;
+      const dot = el('dot' + user);
+      const text = el('text' + user);
+      const input = el('input' + user);
+      const btn = el('send' + user);
+
+      dot.className = 'status-dot' + (connected ? ' online' : '');
+      text.textContent = connected ? 'Online' : 'Desconectado';
+      text.style.color = connected ? 'var(--success)' : 'var(--text-muted)';
+      input.disabled = !connected;
+      btn.disabled = !connected;
+
+      if (connected) {
+        hideError('err' + user);
+        hideReconnect('recon' + user);
+        input.focus();
+      }
+    }
+
+    // ==================== MENSAGENS ====================
+    function addMessage(user, data, isMe) {
+      const s = state[user];
+      const msgId = data.msgId || data.id + '-' + data.timestamp;
+
+      // Evita duplicação: se já exibimos essa mensagem (envio local + broadcast do servidor), ignora
+      if (s.sentIds.has(msgId)) return;
+      s.sentIds.add(msgId);
+
+      const msgsEl = el('msg' + user);
+      const empty = msgsEl.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      const div = document.createElement('div');
+      div.className = 'msg ' + (isMe ? 'me' : 'other');
+
+      const sender = escapeHtml(data.sender || 'Anônimo');
+      const text = escapeHtml(data.text || '');
+      const time = formatTime(data.timestamp);
+
+      div.innerHTML = `
+        <div class="msg-sender">${isMe ? 'Você' : sender}</div>
+        <div class="bubble">${text}</div>
+        <div class="msg-time">${time}</div>
       `;
 
-      container.appendChild(msgDiv);
-      container.scrollTop = container.scrollHeight;
+      msgsEl.appendChild(div);
+      scrollBottom('msg' + user);
     }
+
+    function showEmpty(user) {
+      const msgsEl = el('msg' + user);
+      if (msgsEl.querySelector('.empty-state')) return;
+      const div = document.createElement('div');
+      div.className = 'empty-state';
+      div.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <h3>Sem mensagens</h3>
+        <p>Conecte e envie a primeira mensagem.</p>
+      `;
+      msgsEl.appendChild(div);
+    }
+
+    // ==================== WEBSOCKET ====================
+    function connect(user, port) {
+      const s = state[user];
+      const url = 'ws://localhost:' + port + '/ws';
+
+      showReconnect('recon' + user, 'Conectando...');
+      s.socket = new WebSocket(url);
+
+      s.socket.onopen = () => {
+        s.reconnectAttempts = 0;
+        setConnected(user, true);
+        showEmpty(user);
+      };
+
+      s.socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+
+          if (data.type === 'typing') {
+            handleTyping(user, data);
+            return;
+          }
+
+          addMessage(user, data, data.id === s.userId);
+        } catch (e) {
+          addMessage(user, { sender: 'Sistema', text: event.data, timestamp: Date.now() }, false);
+        }
+      };
+
+      s.socket.onclose = () => {
+        setConnected(user, false);
+        if (s.reconnectAttempts < MAX_RECONNECT) {
+          s.reconnectAttempts++;
+          showReconnect('recon' + user, 'Reconectando... (' + s.reconnectAttempts + '/' + MAX_RECONNECT + ')');
+          setTimeout(() => connect(user, port), 3000);
+        } else {
+          showReconnect('recon' + user, 'Falha ao reconectar.');
+        }
+      };
+
+      s.socket.onerror = () => {
+        showError('err' + user, 'Erro de conexão. Verifique se o servidor na porta ' + port + ' está rodando.');
+      };
+    }
+
+    function sendMessage(user) {
+      const s = state[user];
+      const input = el('input' + user);
+      const text = input.value.trim();
+      if (!text || !s.connected || !s.socket) return;
+
+      const msgId = Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+      const payload = {
+        type: 'message',
+        msgId: msgId,
+        id: s.userId,
+        sender: user === 'A' ? USER_A.name : USER_B.name,
+        text: text,
+        timestamp: Date.now()
+      };
+
+      s.socket.send(JSON.stringify(payload));
+      addMessage(user, payload, true);
+      input.value = '';
+      stopTyping(user);
+    }
+
+    // ==================== DIGITAÇÃO ====================
+    function startTyping(user) {
+      const s = state[user];
+      if (!s.connected || !s.socket) return;
+      s.socket.send(JSON.stringify({ type: 'typing', isTyping: true, sender: user === 'A' ? USER_A.name : USER_B.name, id: s.userId }));
+    }
+
+    function stopTyping(user) {
+      const s = state[user];
+      if (!s.connected || !s.socket) return;
+      s.socket.send(JSON.stringify({ type: 'typing', isTyping: false, sender: user === 'A' ? USER_A.name : USER_B.name, id: s.userId }));
+    }
+
+    function handleTyping(user, data) {
+      const typingEl = el('typing' + user);
+      if (data.id === state[user].userId) return;
+      typingEl.textContent = data.isTyping ? (data.sender + ' está digitando...') : '';
+    }
+
+    // ==================== EVENTOS ====================
+    ['A', 'B'].forEach(user => {
+      const input = el('input' + user);
+      const btn = el('send' + user);
+
+      input.addEventListener('input', () => {
+        startTyping(user);
+        if (state[user].typingTimeout) clearTimeout(state[user].typingTimeout);
+        state[user].typingTimeout = setTimeout(() => stopTyping(user), 1500);
+      });
+
+      input.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(user); });
+      btn.addEventListener('click', () => sendMessage(user));
+
+      // Emoji picker
+      const emojiBtn = el('emojiBtn' + user);
+      const picker = el('emojiPicker' + user);
+      emojiBtn.addEventListener('click', () => {
+        state[user].emojiOpen = !state[user].emojiOpen;
+        picker.classList.toggle('visible', state[user].emojiOpen);
+        if (state[user].emojiOpen && el('emojiGrid' + user).children.length === 0) {
+          const EMOJIS = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','❤️','💙','💚','💛','🧡','💜','🖤','🤍','👍','👎','👏','🙌','💪','🔥','✨','🎉','🚀'];
+          EMOJIS.forEach(e => {
+            const item = document.createElement('div');
+            item.className = 'emoji-item';
+            item.textContent = e;
+            item.addEventListener('click', () => {
+              input.value += e;
+              input.focus();
+              state[user].emojiOpen = false;
+              picker.classList.remove('visible');
+            });
+            el('emojiGrid' + user).appendChild(item);
+          });
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!picker.contains(e.target) && e.target !== emojiBtn) {
+          state[user].emojiOpen = false;
+          picker.classList.remove('visible');
+        }
+      });
+    });
+
+    window.addEventListener('beforeunload', () => {
+      state.A.socket?.close();
+      state.B.socket?.close();
+    });
+
+    // ==================== INICIALIZA ====================
+    showEmpty('A');
+    showEmpty('B');
+    connect('A', USER_A.port);
+    connect('B', USER_B.port);
   </script>
 </body>
 </html>

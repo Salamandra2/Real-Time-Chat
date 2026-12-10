@@ -18,10 +18,16 @@ export const ChatCard = ({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [typingUser, setTypingUser] = useState(null);
   const [typingTimeout, setTypingTimeout] = useState(null);
+  const [error, setError] = useState(null);
+  const [reconnecting, setReconnecting] = useState(false);
 
   const myId = useRef(Math.random().toString(36).substring(2, 9)).current;
   const socketRef = useRef(null);
   const typingSentRef = useRef(false);
+  const reconnectIntervalRef = useRef(null);
+  const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || 'ws://localhost';
+  const AUTH_TOKEN = import.meta.env.VITE_AUTH_TOKEN || '';
+  const MAX_RECONNECT_ATTEMPTS = 5;
 
   const ACCENT_STYLES = {
     indigo: { 
@@ -79,13 +85,25 @@ export const ChatCard = ({
       return;
     }
 
-    const ws = new WebSocket(`ws://localhost:${port}`);
+    const wsUrl = `${WS_BASE_URL}:${port}${AUTH_TOKEN ? `?token=${AUTH_TOKEN}` : ''}`;
+    const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => {
       setIsConnected(true);
+      setError(null);
+      setReconnecting(false);
+      if (reconnectIntervalRef.current) {
+        clearInterval(reconnectIntervalRef.current);
+        reconnectIntervalRef.current = null;
+      }
       setSocket(ws);
       socketRef.current = ws;
       sounds.playSend();
+    };
+
+    ws.onerror = (err) => {
+      console.error(`[WebSocket] Erro na porta ${port}:`, err.message);
+      setError(`Erro de conexão na porta ${port}`);
     };
 
     ws.onmessage = (event) => {
@@ -132,8 +150,42 @@ export const ChatCard = ({
       socketRef.current = null;
       setTypingUser(null);
       sounds.playReceive();
+
+      // Reconexão automática apenas se o usuário não desconectou manualmente
+      if (!error) {
+        scheduleReconnect();
+      }
     };
-  }, [port]);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (reconnectIntervalRef.current) {
+        clearInterval(reconnectIntervalRef.current);
+      }
+      if (socketRef.current) {
+        socketRef.current.close();
+      }
+    };
+  }, []);
+
+  const scheduleReconnect = () => {
+    if (reconnectIntervalRef.current) return;
+    let attempts = 0;
+    setReconnecting(true);
+    reconnectIntervalRef.current = setInterval(() => {
+      attempts += 1;
+      if (attempts > MAX_RECONNECT_ATTEMPTS) {
+        clearInterval(reconnectIntervalRef.current);
+        reconnectIntervalRef.current = null;
+        setReconnecting(false);
+        setError('Não foi possível reconectar após várias tentativas.');
+        return;
+      }
+      setError(`Reconectando... tentativa ${attempts}/${MAX_RECONNECT_ATTEMPTS}`);
+      toggleConnection();
+    }, 3000);
+  };
 
   const sendMessage = () => {
     if (!text.trim() || !socket || socket.readyState !== WebSocket.OPEN) return;
@@ -195,7 +247,10 @@ export const ChatCard = ({
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
           <span className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${isConnected ? `${style.dot} ${style.glow}` : 'bg-rose-500'}`} />
-          <span>{isConnected ? `Online (Node :${port})` : 'Desconectado'</span>
+          <span>{isConnected ? `Online (Node :${port})` : reconnecting ? 'Reconectando...' : 'Desconectado'}</span>
+          {error && (
+            <span className="text-[10px] text-rose-500 dark:text-rose-400 ml-1">⚠ {error}</span>
+          )}
           <span className="text-[2px] text-slate-500 ms-2 opacity-70">•</span>
           <span className="text-[2px] text-slate-500 dark:text-slate-400 ms-1">{isConnected ? `Room${Math.abs(myId % 10)}` : ''}</span>
         </div>

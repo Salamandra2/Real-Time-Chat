@@ -1,17 +1,20 @@
 {
   "name": "chat-em-tempo-real",
   "version": "1.0.0",
-  "description": "",
+  "description": "Chat em tempo real com WebSocket + Redis Pub/Sub",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "build": "vite build",
+    "dev": "vite",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "dotenv": "^16.4.5",
     "framer-motion": "^13.2.0",
     "ioredis": "^6.0.0",
     "react": "^19.2.8",
@@ -19,9 +22,11 @@
     "ws": "^8.21.3"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.5.5",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.2.2"
+    "vite": "^5.4.11"
   }
 }
